@@ -1,0 +1,37 @@
+workflows:
+  ios-build:
+    name: LumoChat iOS Build
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      node: 20
+      ios_signing:
+        distribution_type: app_store  # или ad_hoc для тестирования
+        bundle_identifier: com.lumochat.app
+    scripts:
+      - name: Install Node dependencies
+        script: |
+          npm install
+      - name: Install Capacitor iOS
+        script: |
+          npx cap add ios || true
+          npx cap sync ios
+      - name: Set Info.plist permissions
+        script: |
+          PLIST="ios/App/App/Info.plist"
+          
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'LumoChat использует камеру для съёмки фото, видео и кружков'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'LumoChat использует микрофон для голосовых сообщений, кружков и звонков'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'LumoChat использует галерею для отправки фото и видео'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryAddUsageDescription string 'LumoChat сохраняет фото и видео в вашу галерею'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSContactsUsageDescription string 'LumoChat использует контакты для поиска друзей'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSFaceIDUsageDescription string 'LumoChat использует Face ID для защиты входа'" "$PLIST"
+
+      - name: Build IPA
+        script: |
+          xcode-project build-ipa \
+            --workspace ios/App/App.xcworkspace \
+            --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
